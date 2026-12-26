@@ -1,1 +1,1 @@
-# Spielstand-
+# Spielstand
