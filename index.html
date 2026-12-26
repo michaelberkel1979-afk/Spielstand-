@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Spielstand">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>Spielstand-Zähler</title>
+  <style>
+    :root {
+      --bg-outer: #0f172a;
+      --bg-card: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --danger: #dc2626;
+      --leader-bg: #fef9c3;
+      --leader-border: #eab308;
+      --row-alt: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-outer);
+      min-height: 100vh;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23334155' stroke-width='1.5' opacity='0.55'%3E%3Crect x='10' y='10' width='24' height='24' rx='5'/%3E%3Ccircle cx='16' cy='16' r='1.8' fill='%23475569' stroke='none'/%3E%3Ccircle cx='28' cy='28' r='1.8' fill='%23475569' stroke='none'/%3E%3Ccircle cx='22' cy='22' r='1.8' fill='%23475569' stroke='none'/%3E%3Crect x='82' y='80' width='26' height='26' rx='5'/%3E%3Ccircle cx='89' cy='87' r='1.8' fill='%23475569' stroke='none'/%3E%3Ccircle cx='101' cy='87' r='1.8' fill='%23475569' stroke='none'/%3E%3Ccircle cx='89' cy='99' r='1.8' fill='%23475569' stroke='none'/%3E%3Ccircle cx='101' cy='99' r='1.8' fill='%23475569' stroke='none'/%3E%3C/g%3E%3Ctext x='78' y='30' font-size='22' fill='%2364748b' opacity='0.35' font-family='serif'%3E%E2%99%A0%3C/text%3E%3Ctext x='18' y='88' font-size='22' fill='%23ef4444' opacity='0.28' font-family='serif'%3E%E2%99%A5%3C/text%3E%3Ctext x='52' y='64' font-size='20' fill='%23ef4444' opacity='0.24' font-family='serif'%3E%E2%99%A6%3C/text%3E%3Ctext x='48' y='108' font-size='22' fill='%2364748b' opacity='0.32' font-family='serif'%3E%E2%99%A3%3C/text%3E%3C/svg%3E");
+      background-size: 120px 120px;
+    }
+
+    .app-container {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border-radius: 18px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      border: 3px solid #334155;
+    }
+
+    .header {
+      padding: 16px 20px;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: #ffffff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .wake-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #475569;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    .wake-btn.active {
+      background: #15803d;
+      border-color: #22c55e;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
+    }
+
+    .wake-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .wake-btn.active .wake-dot {
+      background: #86efac;
+      box-shadow: 0 0 6px #86efac;
+    }
+
+    .controls {
+      padding: 14px 16px;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .field select,
+    .field input[type="number"] {
+      height: 40px;
+      padding: 0 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .field select:focus,
+    .field input[type="number"]:focus {
+      border-color: var(--primary);
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      height: 40px;
+    }
+
+    .stepper button {
+      width: 38px;
+      height: 100%;
+      border: none;
+      background: transparent;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .stepper button:active {
+      background: #e2e8f0;
+    }
+
+    .stepper span {
+      min-width: 32px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      height: 40px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      touch-action: manipulation;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:active {
+      background: var(--primary-hover);
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .btn-danger:active {
+      background: #fecaca;
+    }
+
+    .status-bar {
+      padding: 8px 16px;
+      font-size: 0.82rem;
+      background: #eff6ff;
+      color: #1e40af;
+      border-bottom: 1px solid #dbeafe;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #ffffff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 360px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    thead th {
+      background: #f8fafc;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      padding: 10px 6px;
+    }
+
+    .round-col {
+      width: 58px;
+      min-width: 58px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background: #f8fafc;
+      position: sticky;
+      left: 0;
+      z-index: 1;
+    }
+
+    thead th.round-col {
+      z-index: 3;
+    }
+
+    .player-name-input {
+      width: 100%;
+      min-width: 78px;
+      border: 1.5px solid transparent;
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-align: center;
+      background: transparent;
+      color: var(--text-main);
+    }
+
+    .player-name-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    tbody tr:nth-child(even) td:not(.round-col) {
+      background: var(--row-alt);
+    }
+
+    .score-input {
+      width: 100%;
+      min-width: 68px;
+      height: 44px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: #ffffff;
+      -moz-appearance: textfield;
+    }
+
+    .score-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    tfoot td {
+      background: #0f172a;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 1.15rem;
+      padding: 12px 6px;
+      border-color: #334155;
+    }
+
+    tfoot td.round-col {
+      background: #0f172a;
+      color: #94a3b8;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tfoot td.leader {
+      background: var(--leader-bg);
+      color: #854d0e;
+      border: 2px solid var(--leader-border);
+    }
+
+    .crown {
+      display: block;
+      font-size: 0.9rem;
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+
+    .footer-note {
+      padding: 10px 16px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 6px;
+      }
+      .header {
+        padding: 12px 14px;
+      }
+      .header h1 {
+        font-size: 1.15rem;
+      }
+      .controls {
+        padding: 10px 12px;
+      }
+      .score-input {
+        height: 42px;
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <header class="header">
+      <h1><span>🎲</span> Spielstand-Zähler</h1>
+      <button id="wakeLockBtn" class="wake-btn" type="button" onclick="toggleWakeLock()">
+        <span class="wake-dot"></span>
+        <span id="wakeLockText">Display anlassen: AUS</span>
+      </button>
+    </header>
+
+    <section class="controls">
+      <div class="control-group">
+        <div class="field">
+          <label>Spieler</label>
+          <div class="stepper">
+            <button type="button" onclick="changePlayers(-1)" aria-label="Spieler entfernen">−</button>
+            <span id="playerCountDisplay">4</span>
+            <button type="button" onclick="changePlayers(1)" aria-label="Spieler hinzufügen">+</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="gameMode">Spielmodus</label>
+          <select id="gameMode" onchange="changeMode(this.value)">
+            <option value="infinite">Unendlich (Auto-Zeile)</option>
+            <option value="fixed">Feste Rundenanzahl</option>
+          </select>
+        </div>
+
+        <div class="field" id="fixedRoundsField" style="display: none;">
+          <label for="fixedRoundsInput">Runden</label>
+          <input type="number" id="fixedRoundsInput" min="1" max="100" value="10" style="width: 74px;" onchange="changeFixedRounds(this.value)">
+        </div>
+
+        <div class="field">
+          <label for="winGoal">Ziel</label>
+          <select id="winGoal" onchange="changeWinGoal(this.value)">
+            <option value="high">Höchste gewinnt</option>
+            <option value="low">Niedrigste gewinnt</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="action-buttons">
+        <button type="button" class="btn btn-primary" onclick="addRoundManual()">+ Zeile</button>
+        <button type="button" class="btn btn-danger" onclick="resetScores()">Neues Spiel</button>
+      </div>
+    </section>
+
+    <div class="status-bar">
+      <span id="modeHint">♾️ Modus: Neue Zeile entsteht automatisch, sobald die letzte Runde komplett ist.</span>
+      <span id="wakeStatus"></span>
+    </div>
+
+    <div class="table-wrapper">
+      <table id="scoreTable">
+        <thead>
+          <tr id="headerRow"></tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+        <tfoot>
+          <tr id="totalRow"></tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="footer-note">
+      Alle Eingaben werden automatisch lokal auf deinem Gerät gespeichert.
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'spielstand_zaehler_v2';
+
+    let state = {
+      players: ['Spieler 1', 'Spieler 2', 'Spieler 3', 'Spieler 4'],
+      mode: 'infinite',
+      fixedRounds: 10,
+      winGoal: 'high',
+      rows: [['', '', '', '']]
+    };
+
+    let wakeLockSentinel = null;
+    let isWakeLockDesired = false;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.players) && Array.isArray(parsed.rows)) {
+            state = parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Konnte Spielstand nicht laden:', e);
+      }
+      normalizeRows();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Konnte Spielstand nicht speichern:', e);
+      }
+    }
+
+    function normalizeRows() {
+      const pCount = state.players.length;
+      if (state.rows.length === 0) {
+        state.rows.push(Array(pCount).fill(''));
+      }
+      state.rows = state.rows.map(row => {
+        const next = row.slice(0, pCount);
+        while (next.length < pCount) next.push('');
+        return next;
+      });
+      if (state.mode === 'fixed') {
+        const target = Math.max(1, parseInt(state.fixedRounds, 10) || 1);
+        state.fixedRounds = target;
+        while (state.rows.length < target) {
+          state.rows.push(Array(pCount).fill(''));
+        }
+        if (state.rows.length > target) {
+          state.rows = state.rows.slice(0, target);
+        }
+      } else {
+        checkInfiniteAutoRow();
+      }
+    }
+
+    function checkInfiniteAutoRow() {
+      if (state.mode !== 'infinite') return false;
+      const lastRow = state.rows[state.rows.length - 1];
+      if (!lastRow) return false;
+      const allFilled = lastRow.every(val => val !== '' && val !== null && val !== undefined && !isNaN(Number(val)));
+      if (allFilled) {
+        state.rows.push(Array(state.players.length).fill(''));
+        return true;
+      }
+      return false;
+    }
+
+    function render() {
+      document.getElementById('playerCountDisplay').textContent = state.players.length;
+      document.getElementById('gameMode').value = state.mode;
+      document.getElementById('winGoal').value = state.winGoal;
+      document.getElementById('fixedRoundsInput').value = state.fixedRounds;
+      document.getElementById('fixedRoundsField').style.display = state.mode === 'fixed' ? 'flex' : 'none';
+      document.getElementById('modeHint').textContent =
+        state.mode === 'infinite'
+          ? '♾️ Modus: Neue Zeile entsteht automatisch, sobald die letzte Runde komplett ist.'
+          : `🎯 Modus: Feste Rundenanzahl (${state.fixedRounds} Runden).`;
+
+      const headerRow = document.getElementById('headerRow');
+      headerRow.innerHTML = '';
+      const thRound = document.createElement('th');
+      thRound.className = 'round-col';
+      thRound.textContent = 'Runde';
+      headerRow.appendChild(thRound);
+
+      state.players.forEach((name, pIdx) => {
+        const th = document.createElement('th');
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'player-name-input';
+        input.value = name;
+        input.placeholder = `Spieler ${pIdx + 1}`;
+        input.addEventListener('change', (e) => {
+          state.players[pIdx] = e.target.value.trim() || `Spieler ${pIdx + 1}`;
+          e.target.value = state.players[pIdx];
+          saveState();
+        });
+        th.appendChild(input);
+        headerRow.appendChild(th);
+      });
+
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+      state.rows.forEach((row, rIdx) => {
+        appendRowToDOM(rIdx);
+      });
+
+      updateTotals();
+    }
+
+    function appendRowToDOM(rIdx) {
+      const tbody = document.getElementById('tableBody');
+      const row = state.rows[rIdx];
+      const tr = document.createElement('tr');
+      const tdRound = document.createElement('td');
+      tdRound.className = 'round-col';
+      tdRound.textContent = rIdx + 1;
+      tr.appendChild(tdRound);
+
+      row.forEach((val, pIdx) => {
+        const td = document.createElement('td');
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.inputMode = 'numeric';
+        input.step = 'any';
+        input.className = 'score-input';
+        input.value = val;
+        input.placeholder = '–';
+        input.setAttribute('aria-label', `Runde ${rIdx + 1}, ${state.players[pIdx]}`);
+
+        input.addEventListener('input', (e) => {
+          state.rows[rIdx][pIdx] = e.target.value;
+          saveState();
+          updateTotals();
+
+          if (state.mode === 'infinite' && rIdx === state.rows.length - 1) {
+            const added = checkInfiniteAutoRow();
+            if (added) {
+              saveState();
+              appendRowToDOM(state.rows.length - 1);
+            }
+          }
+        });
+
+        td.appendChild(input);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    }
+
+    function updateTotals() {
+      const pCount = state.players.length;
+      const totals = Array(pCount).fill(0);
+      let anyScoreEntered = false;
+
+      state.rows.forEach(row => {
+        row.forEach((val, pIdx) => {
+          if (val !== '' && val !== null && !isNaN(Number(val))) {
+            totals[pIdx] += Number(val);
+            anyScoreEntered = true;
+          }
+        });
+      });
+
+      const bestScore = state.winGoal === 'high' ? Math.max(...totals) : Math.min(...totals);
+
+      const totalRow = document.getElementById('totalRow');
+      totalRow.innerHTML = '';
+      const tdLabel = document.createElement('td');
+      tdLabel.className = 'round-col';
+      tdLabel.textContent = 'Summe';
+      totalRow.appendChild(tdLabel);
+
+      totals.forEach((sum) => {
+        const td = document.createElement('td');
+        const isLeader = anyScoreEntered && sum === bestScore;
+        if (isLeader) {
+          td.className = 'leader';
+          td.innerHTML = `<span class="crown">👑</span>${Number.isInteger(sum) ? sum : sum.toFixed(1)}`;
+        } else {
+          td.textContent = Number.isInteger(sum) ? sum : sum.toFixed(1);
+        }
+        totalRow.appendChild(td);
+      });
+    }
+
+    function changePlayers(delta) {
+      const nextCount = state.players.length + delta;
+      if (nextCount < 1 || nextCount > 20) return;
+      if (delta > 0) {
+        state.players.push(`Spieler ${nextCount}`);
+      } else {
+        state.players.pop();
+      }
+      normalizeRows();
+      saveState();
+      render();
+    }
+
+    function changeMode(newMode) {
+      state.mode = newMode;
+      normalizeRows();
+      saveState();
+      render();
+    }
+
+    function changeFixedRounds(val) {
+      state.fixedRounds = Math.max(1, Math.min(100, parseInt(val, 10) || 1));
+      normalizeRows();
+      saveState();
+      render();
+    }
+
+    function changeWinGoal(val) {
+      state.winGoal = val;
+      saveState();
+      updateTotals();
+    }
+
+    function addRoundManual() {
+      state.rows.push(Array(state.players.length).fill(''));
+      if (state.mode === 'fixed') {
+        state.fixedRounds = state.rows.length;
+      }
+      saveState();
+      render();
+    }
+
+    function resetScores() {
+      if (!confirm('Alle eingetragenen Punkte wirklich löschen?')) return;
+      state.rows = [];
+      normalizeRows();
+      saveState();
+      render();
+    }
+
+    async function requestWakeLock() {
+      const btn = document.getElementById('wakeLockBtn');
+      const txt = document.getElementById('wakeLockText');
+      const status = document.getElementById('wakeStatus');
+
+      if (!('wakeLock' in navigator)) {
+        status.textContent = '⚠️ Wake Lock wird von diesem Browser nicht unterstützt.';
+        return false;
+      }
+
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        btn.classList.add('active');
+        txt.textContent = 'Display anlassen: EIN';
+        status.textContent = '💡 Display bleibt aktiv.';
+
+        wakeLockSentinel.addEventListener('release', () => {
+          if (!isWakeLockDesired) {
+            btn.classList.remove('active');
+            txt.textContent = 'Display anlassen: AUS';
+            status.textContent = '';
+          }
+        });
+        return true;
+      } catch (err) {
+        status.textContent = '⚠️ Display-Sperre konnte nicht aktiviert werden.';
+        btn.classList.remove('active');
+        txt.textContent = 'Display anlassen: AUS';
+        isWakeLockDesired = false;
+        return false;
+      }
+    }
+
+    async function toggleWakeLock() {
+      const btn = document.getElementById('wakeLockBtn');
+      const txt = document.getElementById('wakeLockText');
+      const status = document.getElementById('wakeStatus');
+
+      if (isWakeLockDesired) {
+        isWakeLockDesired = false;
+        if (wakeLockSentinel) {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+        }
+        btn.classList.remove('active');
+        txt.textContent = 'Display anlassen: AUS';
+        status.textContent = '';
+      } else {
+        isWakeLockDesired = true;
+        await requestWakeLock();
+      }
+    }
+
+    document.addEventListener('visibilitychange', async () => {
+      if (isWakeLockDesired && document.visibilityState === 'visible') {
+        await requestWakeLock();
+      }
+    });
+
+    // Service Worker registrieren (für Offline-Betrieb & PWA-Installation)
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service Worker Registrierung fehlgeschlagen:', err);
+        });
+      });
+    }
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>
